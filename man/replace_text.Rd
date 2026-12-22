@@ -2,17 +2,25 @@
 % Please edit documentation in R/replace_functions.R
 \name{replace_text}
 \alias{replace_text}
-\title{Replace text in a PowerPoint text box while retaining formatting.}
+\title{Replace text in a PowerPoint shape}
 \usage{
 replace_text(pres, label, new_text)
 }
 \arguments{
-\item{pres}{Python pptx Presentation object.}
+\item{pres}{Presentation object returned by \code{\link[=presentation]{presentation()}}.}
 
-\item{label}{(character) Label of the text box containing the text to replace.}
+\item{label}{The text shape's unique name in PowerPoint's Selection Pane.}
 
-\item{new_text}{(character) New text to replace the old text.}
+\item{new_text}{A string with the replacement text. Use \code{""} to clear the
+shape or include newlines to insert line breaks.}
+}
+\value{
+Invisibly returns \code{NULL} after editing \code{pres} in place.
 }
 \description{
-Replace text in a PowerPoint text box while retaining formatting.
+Replace text in a PowerPoint shape
+}
+\details{
+The replacement uses the shape's first paragraph and the
+formatting of its first text run when present.
 }

@@ -1,188 +1,228 @@
+"""Find and edit named PowerPoint shapes for the R package."""
+
+from copy import deepcopy
+from functools import cached_property
+from io import BytesIO
+from math import isfinite
+from numbers import Real
+from operator import index
+
+from lxml.etree import Element
 from pptx.chart.data import CategoryChartData
-from pptx.util import Inches
+from pptx.enum.chart import XL_CHART_TYPE
+from pptx.oxml.ns import qn
+from pptx.shapes.group import GroupShape
+from pptx.shapes.picture import Picture
+from xlsxwriter import Workbook
+
+
+class _LiteralCategoryChartData(CategoryChartData):
+    @cached_property
+    def xlsx_blob(self):
+        """Write chart labels as literal strings in the embedded workbook."""
+        buffer = BytesIO()
+        with Workbook(buffer, {"in_memory": True}) as workbook:
+            worksheet = workbook.add_worksheet()
+            # Match python-pptx's layout for a single level of categories.
+            for row, category in enumerate(self.categories, start=1):
+                worksheet.write_string(row, 0, category.label)
+            for column, series in enumerate(self, start=1):
+                worksheet.write_string(0, column, series.name)
+                worksheet.write_column(1, column, series.values)
+        return buffer.getvalue()
+
+
+def _slide_index(pres, slide_num):
+    """Convert a valid 1-based slide number to a Python index."""
+    slide_num = index(slide_num)
+    if not 1 <= slide_num <= len(pres.slides):
+        raise ValueError(f"Slide number {slide_num} is out of range.")
+    return slide_num - 1
+
 
 def get_slide_id(pres, slide_num):
-  """Get the slide ID for a particular slide in a presentation.
-  
-  Keyword Arguments:
-    pres -- pptx Pres object containing the target shape
-    slide_num -- Slide number
-  """
-  return pres.slides[slide_num - 1].slide_id
+    """Return the stable ID of a slide given its 1-based position."""
+    return pres.slides[_slide_index(pres, slide_num)].slide_id
+
+
+def _named_shapes(shapes, label):
+    """Yield shapes whose exact names match, including shapes in groups."""
+    for shape in shapes:
+        if shape.name == label:
+            yield shape
+        if isinstance(shape, GroupShape):
+            yield from _named_shapes(shape.shapes, label)
 
 
 def get_shape_with_label(pres, label, slide_num=None):
-    """Select the shape with a particular label from a presentation object.
-
-    Keyword Arguments:
-      pres -- pptx Pres object containing the target shape
-      slide_num -- (Optional) Slide number containing the target shape (if known)
-      label -- The unique label of the target shape
-    """
-    if slide_num is None:
-        target_shape = [
-            shape
-            for slide in pres.slides
-            for shape in slide.shapes
-            if shape.name == label
-        ]
-    else:
-        slide_num = int(slide_num)
-        slide = pres.slides[slide_num - 1]
-        target_shape = [shape for shape in slide.shapes if shape.name == label]
-
-    if len(target_shape) == 0:
-        raise Exception("No object with the specified label was found.")
-    elif len(target_shape) > 1:
-        raise Exception("More than one shape with that label was found.")
-
-    return target_shape[0]
+    """Find a single named shape, optionally within a 1-based slide number."""
+    slides = (
+        pres.slides
+        if slide_num is None
+        else [pres.slides[_slide_index(pres, slide_num)]]
+    )
+    matches = (
+        shape for slide in slides for shape in _named_shapes(slide.shapes, label)
+    )
+    shape = next(matches, None)
+    if shape is None:
+        raise ValueError(f"No object with the specified label {label!r} was found.")
+    if next(matches, None) is not None:
+        raise ValueError(f"More than one shape with that label was found ({label!r}).")
+    return shape
 
 
 def get_slide_index_with_label(pres, label):
-    """Find the (zero-indexed) index of the slide in a Presentation object
-        containing an object with the target label.
-
-    Args:
-        pres (Presentation): A pptx Presentation object
-        label (string): The target label
-
-    Returns:
-        numeric: Index of the slide containing an object with the target label
-    """
-    slide_idx_list = []
-    for slide_idx, slide in enumerate(pres.slides):
-        target_shape = [shape for shape in slide.shapes if shape.name == label]
-        slide_contains_target_shape = len(target_shape) > 0
-
-        if slide_contains_target_shape:
-            slide_idx_list.append(slide_idx)
-
-    if len(slide_idx_list) == 1:
-        return slide_idx_list[0]
-    elif len(slide_idx_list) == 0:
-        raise Exception("No object with the specified label was found.")
-    elif len(slide_idx_list) > 1:
-        raise Exception("More than one object with the specified label was found.")
+    """Find the 0-based index of the single slide containing a named shape."""
+    matches = [
+        slide_idx
+        for slide_idx, slide in enumerate(pres.slides)
+        if next(_named_shapes(slide.shapes, label), None) is not None
+    ]
+    if not matches:
+        raise ValueError(f"No object with the specified label {label!r} was found.")
+    if len(matches) > 1:
+        raise ValueError(f"More than one slide contains an object named {label!r}.")
+    return matches[0]
 
 
-def py_replace_category_plot(pres, label, categories, series_levels, series_values):
-    """Replace the data underlying a category plot with the target label
+def py_replace_category_plot(
+    pres, label, categories, series_levels, series_values, donut_only=False
+):
+    """Replace data in a single-plot category chart."""
+    shape = get_shape_with_label(pres, label)
+    if not shape.has_chart:
+        raise ValueError(f"Shape {label!r} is not a chart.")
+    chart = shape.chart
+    if len(chart.plots) != 1 or not len(chart.series):
+        raise ValueError(
+            f"Chart {label!r} must have a single plot with existing series."
+        )
 
-    Args:
-        pres (Presentation): A pptx Presentation object
-        label (string): The target label
-        categories (list): A list containing the levels of the category factor (generally the x-axis variable)
-        series_list (list): A list containing list elements of the form `['SeriesName', (1, 2, 3)]`
-    """
-    # Find shape from label
-    old_plot = get_shape_with_label(pres, label)
+    chart_type = chart.chart_type
+    if chart_type.name.startswith(("XY_SCATTER", "BUBBLE")):
+        raise ValueError(f"Chart {label!r} must be a category chart.")
+    if donut_only and chart_type not in (
+        XL_CHART_TYPE.DOUGHNUT,
+        XL_CHART_TYPE.DOUGHNUT_EXPLODED,
+    ):
+        raise ValueError(f"Chart {label!r} must be a doughnut chart.")
+    if "PIE" in chart_type.name and len(series_levels) != 1:
+        raise ValueError(f"Pie chart {label!r} must have one series.")
 
-    new_data = CategoryChartData()
-    new_data.categories = categories
+    if not categories or not series_levels or len(series_levels) != len(series_values):
+        raise ValueError(
+            "Chart data must contain categories and matching series names and values."
+        )
+    if any(len(values) != len(categories) for values in series_values):
+        raise ValueError("Each chart series must have one value per category.")
+    if any(
+        value is not None
+        and (
+            isinstance(value, bool)
+            or not isinstance(value, Real)
+            or not isfinite(value)
+        )
+        for values in series_values
+        for value in values
+    ):
+        raise ValueError("Chart values must be finite numbers or missing.")
 
-    for idx, series in enumerate(series_values):
-        if not isinstance(series, list):
-            series = [series]
-        if not isinstance(series_levels, list):
-            series_levels = [series_levels]
-        new_data.add_series(series_levels[idx], tuple(series))
+    # Validate text before python-pptx starts changing the chart XML.
+    xml_label = Element("label")
+    for text in (*categories, *series_levels):
+        xml_label.text = text
 
-    old_plot.chart.replace_data(new_data)
+    data = _LiteralCategoryChartData()
+    data.categories = categories
+    for series_name, values in zip(series_levels, series_values):
+        data.add_series(series_name, values)
+
+    # Generate the worksheet before mutating the chart, in case the input cannot be written.
+    _ = data.xlsx_blob
+    chart.replace_data(data)
 
 
 def py_replace_image(pres, label, new_image, new_height=True):
-    """Replace a template image with a new image
+    """Replace an embedded picture in place, resetting its source crop."""
+    picture = get_shape_with_label(pres, label)
+    if not isinstance(picture, Picture) or picture._element.blip_rId is None:
+        raise ValueError(f"Shape {label!r} is not an embedded picture image.")
 
-    Keyword arguments:
-     pres -- pptx Pres object containing the text to be replaced
-     label -- The unique label of the object containing the text to be replaced
-     new_image -- Path to the new image.
-     new_height -- Change the height of the new image to match the old image?
-    """
-    # Get slide index from label
-    slide_idx = get_slide_index_with_label(pres, label)
-
-    # Get shape from label
-    old_image = get_shape_with_label(pres, label)
-
-    slide = pres.slides[slide_idx]
-
-    # Make sure the size and position of the new image are the same as for the
-    # old image.
-    shape_left = Inches(old_image.left.inches)
-    shape_top = Inches(old_image.top.inches)
-    shape_width = Inches(old_image.width.inches)
+    fill = picture._element.blipFill
+    old_blip = fill.blip
+    old_links = set(old_blip.xpath(".//@r:*"))
+    slide_part = picture.part
+    image_part, rel_id = slide_part.get_or_add_image_part(new_image)
 
     if new_height:
-        shape_height = None
-    else:
-        shape_height = Inches(old_image.height.inches)
-        
+        _, height = image_part.scale(picture.width, None)
+        # Picture placeholders can inherit their transform from the layout.
+        # Read those dimensions before creating a slide-local transform.
+        left, top, width = picture.left, picture.top, picture.width
+        picture.left, picture.top, picture.width, picture.height = (
+            left,
+            top,
+            width,
+            height,
+        )
 
-    # Add the new image
-    new_shape = slide.shapes.add_picture(
-        new_image,
-        left=shape_left,
-        top=shape_top,
-        width=shape_width,
-        height=shape_height,
+    # A PowerPoint-generated image can have an extension with a second source, such as SVG.
+    # Replacing the blip also removes any alternate sources associated with the old image.
+    fill.remove(old_blip)
+    fill.get_or_add_blip().rEmbed = rel_id
+    if fill.srcRect is not None:
+        fill.remove(fill.srcRect)
+
+    used_links = set(slide_part._element.xpath("//@r:*"))
+    for old_link in old_links - used_links:
+        if old_link in slide_part.rels:
+            slide_part.drop_rel(old_link)
+
+
+def _replace_text_frame(text_frame, text):
+    """Replace all text using the first paragraph and its first run's styling."""
+    paragraph = text_frame.paragraphs[0]
+    first_run = next(iter(paragraph.runs), None)
+    run_style = None if first_run is None else first_run._r.rPr
+    lines = (
+        text.replace("\r\n", "\n").replace("\r", "\n").replace("\v", "\n").split("\n")
     )
+    text_frame.clear()
 
-    # Delete the old image
-    old_image = old_image._element
-    new_pic = new_shape._element
-    old_image.addnext(new_pic)
-    old_image.getparent().remove(old_image)
+    for line_number, line in enumerate(lines):
+        if line_number:
+            paragraph.add_line_break()
+        run = paragraph.add_run()
+        if run_style is not None:
+            run._r.insert(0, deepcopy(run_style))
+        run.text = line
 
 
 def py_replace_table(pres, label, new_table, new_table_shape):
-    """Replace text in a text box but retain formatting
-
-    Keyword arguments:
-    pres -- pptx Pres object containing the text to be replaced
-    label -- The unique label of the object containing the text to be replaced
-    new_table -- Tuple containing the contents of the new table elements, in left-to-right,
-      top-to-bottom order
-    """
-    old_table = get_shape_with_label(pres, label)
-
-    # Check the shape of the old table against the shape of the new table
-    if (len(old_table.table.rows) != new_table_shape[0]) | (
-        len(old_table.table.columns) != new_table_shape[1]
-    ):
+    """Replace table cells in row-major order without changing the table layout."""
+    shape = get_shape_with_label(pres, label)
+    if not shape.has_table:
+        raise ValueError(f"Shape {label!r} is not a table.")
+    table = shape.table
+    table_dims = (len(table.rows), len(table.columns))
+    if table_dims != tuple(new_table_shape):
         raise ValueError(
             "The number of rows and columns in the new table does not match the old table."
         )
+    if len(new_table) != table_dims[0] * table_dims[1]:
+        raise ValueError("Replacement data must contain one value per table cell.")
+    if any(not isinstance(value, str) for value in new_table):
+        raise ValueError("Replacement table values must be strings.")
 
-    for table_idx, cell in enumerate(old_table.table.iter_cells()):
-        # Replace old text with new text, keeping formatting
-        paragraph = cell.text_frame.paragraphs[0]
-
-        for run_idx, run in enumerate(paragraph.runs):
-            if run_idx == 0:
-                continue
-            p.remove(run._r)
-
-        paragraph.runs[0].text = new_table[table_idx]
+    for cell, value in zip(table.iter_cells(), new_table):
+        if not cell.is_spanned:
+            _replace_text_frame(cell.text_frame, value)
 
 
 def py_replace_text(pres, label, new_text):
-    """Replace text in a text box but retain formatting
-
-    Keyword arguments:
-    pres -- pptx Pres object containing the text to be replaced
-    label -- The unique label of the object containing the text to be replaced
-    new_text -- The new text that the paragraph should contain
-    """
-    # Get shape from label
-    old_text = get_shape_with_label(pres, label)
-
-    paragraph = old_text.text_frame.paragraphs[0]
-    p = paragraph._p  # the lxml element containing the `<a:p>` element
-    # remove all but the first run
-    for idx, run in enumerate(paragraph.runs):
-        if idx == 0:
-            continue
-        p.remove(run._r)
-    paragraph.runs[0].text = new_text
+    """Replace the contents of a named shape with a text frame."""
+    shape = get_shape_with_label(pres, label)
+    if not shape.has_text_frame:
+        raise ValueError(f"Shape {label!r} does not have a text frame.")
+    _replace_text_frame(shape.text_frame, new_text)

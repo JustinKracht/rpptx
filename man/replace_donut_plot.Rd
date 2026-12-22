@@ -2,17 +2,26 @@
 % Please edit documentation in R/replace_functions.R
 \name{replace_donut_plot}
 \alias{replace_donut_plot}
-\title{Replace a donut plot}
+\title{Replace data in a PowerPoint doughnut chart}
 \usage{
 replace_donut_plot(pres, label, percent_favorable)
 }
 \arguments{
-\item{pres}{Python pptx Presentation object.}
+\item{pres}{Presentation object returned by \code{\link[=presentation]{presentation()}}.}
 
-\item{label}{(character) Label of the text box containing the text to replace.}
+\item{label}{The chart shape's unique name in PowerPoint's Selection Pane.}
 
-\item{percent_favorable}{(double) Proportion of favorable responses.}
+\item{percent_favorable}{The favorable proportion, a single number between
+zero and one.}
+}
+\value{
+Invisibly returns \code{NULL} after editing \code{pres} in place.
 }
 \description{
-Replace a donut plot
+Replace data in a PowerPoint doughnut chart
+}
+\details{
+Creates a single series named \code{Series1} with the categories
+\code{Favorable} and \code{Unfavorable}. The second value is one minus
+\code{percent_favorable}.
 }

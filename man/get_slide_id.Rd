@@ -2,15 +2,19 @@
 % Please edit documentation in R/replace_functions.R
 \name{get_slide_id}
 \alias{get_slide_id}
-\title{Get the unique slide ID for a slide using the slide number}
+\title{Get the persistent ID of a slide}
 \usage{
 get_slide_id(pres, slide_num)
 }
 \arguments{
-\item{pres}{Python pptx Presentation object.}
+\item{pres}{Presentation object returned by \code{\link[=presentation]{presentation()}}.}
 
-\item{slide_num}{(int) The slide number of the target slide.}
+\item{slide_num}{Position of the slide in the presentation, counting from
+one.}
+}
+\value{
+Integer slide ID stored in the presentation.
 }
 \description{
-Get the unique slide ID for a slide using the slide number
+Get the persistent ID of a slide
 }

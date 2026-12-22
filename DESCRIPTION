@@ -1,27 +1,24 @@
 Package: rpptx
 Type: Package
-Title: Edit PowerPoint Documents In R
+Title: Edit PowerPoint Templates in R
 Version: 0.1.0.9001
 Author: Justin Kracht
 Maintainer: Justin Kracht <justin.kracht@genmills.com>
-Description: Edit a PowerPoint template document by replacing images and text with new images and
-    text, preserving size (images) or formatting (text). This is useful for creating many versions
-    of a template presentation. E.g., for creating personalized decks of engagement survey
-    results for each member of the Senior Leadership Team.
+Description: Create customized versions of an existing PowerPoint presentation
+    by replacing text, pictures, table contents, and editable chart data in
+    named slide shapes. Reuse the template's layout and formatting for
+    recurring reports and individualized presentations. Presentation editing
+    is provided by the 'python-pptx' library through 'reticulate'.
 License: MIT + file LICENSE
+URL: https://github.com/JustinKracht/rpptx
+BugReports: https://github.com/JustinKracht/rpptx/issues
 Encoding: UTF-8
-LazyData: true
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.1
-Imports: 
-    reticulate
-Config/reticulate:
-    list(
-      packages = list(
-        list(package = "pptx")
-      )
-    )
-Suggests: 
+RoxygenNote: 7.3.2
+SystemRequirements: Python (>= 3.8), python-pptx (>= 1.0.2)
+Imports:
+    reticulate (>= 1.41)
+Suggests:
     rmarkdown,
     knitr,
     ggplot2

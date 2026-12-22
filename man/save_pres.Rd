@@ -2,15 +2,19 @@
 % Please edit documentation in R/pptx_functions.R
 \name{save_pres}
 \alias{save_pres}
-\title{Save presentation as a new file}
+\title{Save a PowerPoint presentation}
 \usage{
 save_pres(pres, path)
 }
 \arguments{
-\item{pres}{(Presentation object) Python pptx Presentation object to save.}
+\item{pres}{Presentation object returned by \code{\link[=presentation]{presentation()}}.}
 
-\item{path}{(character) Path indicating where to save the presentation.}
+\item{path}{Destination file path, conventionally ending in \code{.pptx}. An
+existing file at this path is overwritten.}
+}
+\value{
+Invisibly returns \code{NULL}.
 }
 \description{
-Save presentation as a new file
+Save a PowerPoint presentation
 }

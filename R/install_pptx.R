@@ -1,12 +1,26 @@
-#' Install the Python pptx package
+#' Install the python-pptx dependency
 #'
-#' @param method Installation method. By default, "auto" automatically finds a method that will work
-#'   in the local environment. Change the default to force a specific installation method. Note that
-#'   the "virtualenv" method is not available on Windows.
-#' @param conda The path to a conda executable. Use "auto" to allow reticulate to automatically find
-#'   an appropriate conda binary. See Finding Conda for more details.
+#' Install the Python library used by rpptx into a virtual environment or
+#' Conda environment. Reticulate can also provision the dependency when it
+#' selects a managed environment.
 #'
+#' @param method Installation method passed to [reticulate::py_install()].
+#'   Use `"auto"` to let reticulate choose, `"virtualenv"` to use a virtual
+#'   environment where supported, or `"conda"` to use Conda.
+#' @param conda Path to the Conda executable, or `"auto"` to let reticulate
+#'   locate it.
+#'
+#' @details The destination follows [reticulate::py_install()]. It defaults to
+#'   the `r-reticulate` environment unless `RETICULATE_PYTHON_ENV` names an
+#'   environment. To use a specific Python environment, select it before the
+#'   first Python-backed operation with [reticulate::use_python()] or
+#'   `RETICULATE_PYTHON`. The selected environment needs Python 3.8 or later
+#'   and python-pptx 1.0.2 or later.
+#'
+#' @return Called for its side effect of installing the dependency.
 #' @export
 install_pptx <- function(method = "auto", conda = "auto") {
-  reticulate::py_install("python-pptx", method = method, conda = conda)
+  reticulate::py_install(
+    python_pptx_requirement, method = method, conda = conda, pip = TRUE
+  )
 }

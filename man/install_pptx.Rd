@@ -2,18 +2,31 @@
 % Please edit documentation in R/install_pptx.R
 \name{install_pptx}
 \alias{install_pptx}
-\title{Install the Python pptx package}
+\title{Install the python-pptx dependency}
 \usage{
 install_pptx(method = "auto", conda = "auto")
 }
 \arguments{
-\item{method}{Installation method. By default, "auto" automatically finds a method that will work
-in the local environment. Change the default to force a specific installation method. Note that
-the "virtualenv" method is not available on Windows.}
+\item{method}{Installation method passed to \code{\link[reticulate:py_install]{reticulate::py_install()}}.
+Use \code{"auto"} to let reticulate choose, \code{"virtualenv"} to use a virtual
+environment where supported, or \code{"conda"} to use Conda.}
 
-\item{conda}{The path to a conda executable. Use "auto" to allow reticulate to automatically find
-an appropriate conda binary. See Finding Conda for more details.}
+\item{conda}{Path to the Conda executable, or \code{"auto"} to let reticulate
+locate it.}
+}
+\value{
+Called for its side effect of installing the dependency.
 }
 \description{
-Install the Python pptx package
+Install the Python library used by rpptx into a virtual environment or
+Conda environment. Reticulate can also provision the dependency when it
+selects a managed environment.
+}
+\details{
+The destination follows \code{\link[reticulate:py_install]{reticulate::py_install()}}. It defaults to
+the \code{r-reticulate} environment unless \code{RETICULATE_PYTHON_ENV} names an
+environment. To use a specific Python environment, select it before the
+first Python-backed operation with \code{\link[reticulate:use_python]{reticulate::use_python()}} or
+\code{RETICULATE_PYTHON}. The selected environment needs Python 3.8 or later
+and python-pptx 1.0.2 or later.
 }
