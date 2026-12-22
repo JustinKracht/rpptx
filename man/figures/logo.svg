@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="220" viewBox="0 0 192 220" role="img" aria-labelledby="title desc">
+  <title id="title">rpptx</title>
+  <desc id="desc">A coral hexagon with two stacked presentation slides and the rpptx wordmark.</desc>
+  <path d="M96 4 188 57v106l-92 53-92-53V57Z" fill="#341d2a" stroke="#e88369" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M96 14 179 62v96l-83 48-83-48V62Z" fill="#492332"/>
+  <path d="m49 62 76-12q7-1 8 6l7 45q1 7-6 8l-76 12q-7 1-8-6l-7-45q-1-7 6-8Z" fill="#ad4c4b" stroke="#ea927b" stroke-width="3"/>
+  <rect x="53" y="61" width="92" height="65" rx="7" fill="#fff1dd"/>
+  <path d="M53 68a7 7 0 0 1 7-7h78a7 7 0 0 1 7 7v10H53Z" fill="#f49275"/>
+  <path d="M65 70h19" stroke="#492332" stroke-width="3" stroke-linecap="round"/>
+  <path d="M65 91h24m-24 8h18m-18 8h13" fill="none" stroke="#a34f50" stroke-width="3" stroke-linecap="round"/>
+  <path d="M100 113h32" stroke="#e8c8ad" stroke-width="2" stroke-linecap="round"/>
+  <path d="M102 110V99h6v11Zm11 0V94h6v16Zm11 0V87h6v23Z" fill="#bc554f"/>
+  <!-- Draw the wordmark as paths so it renders independently of installed fonts. -->
+  <path d="M51 161v-16m0 7c2-5 5-7 10-7m7 22v-22m0 8a7 7 0 1 1 14 0 7 7 0 1 1-14 0Zm22 14v-22m0 8a7 7 0 1 1 14 0 7 7 0 1 1-14 0Zm24-14v17q0 5 5 5h3m-12-16h12m7 0 13 16m0-16-13 16" fill="none" stroke="#fff1dd" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

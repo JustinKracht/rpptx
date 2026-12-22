@@ -1,117 +1,133 @@
 ---
-title: "Quick Start"
+title: "Edit a PowerPoint template with rpptx"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{quick-start}
+  %\VignetteIndexEntry{Edit a PowerPoint template with rpptx}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  eval = FALSE
-)
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-```{r setup, eval = TRUE}
+Use an existing PowerPoint presentation as a template for recurring reports or
+personalized decks. rpptx edits named shapes and keeps the template's slide
+layouts. The examples use a two-slide survey template included with the
+package.
+
+## Set up Python
+
+rpptx uses the Python library `python-pptx` through reticulate and requires
+Python 3.8 or later. With managed Python enabled, reticulate can resolve the
+dependency on first use. That setup
+can require an internet connection. To use an existing environment, install the
+dependency with that interpreter's `python -m pip install "python-pptx>=1.0.2"`,
+set `RETICULATE_PYTHON` to its executable, then start a new R session. The
+`install_pptx()` helper can also install the dependency from R.
+
+## Name the shapes in PowerPoint
+
+Open the **Selection Pane**, available in PowerPoint under **Home**, **Select**.
+Choose each object you want to update and rename it in the pane. A shape's name
+can differ from its visible text or its alternative text. Names are
+case-sensitive and each target name must appear exactly once across the deck,
+including any shapes inside groups.
+
+Start with the included template. It contains a title, a picture, a table, a
+column chart, and a doughnut chart.
+
+```{r template}
 library(rpptx)
-library(ggplot2)
+
+template <- system.file("examples", "survey-template.pptx", package = "rpptx")
+pres <- presentation(template)
+get_slide_id(pres, 1)
 ```
 
-The `rpptx` package wraps some functions from the Python `pptx` package that allow a user to replace particular images or text within a PowerPoint presentation file. Shapes (i.e., images or text boxes) are referred to by label. Labels need to be created within the PowerPoint template file. You can edit a shape's label by clicking on the shape and then clicking "Select > Selection Pane..." in the "Editing" section of the "Home" menu. When you open the Selection Pane, the label of the shape you have selected will be highlighted. Click on the label to edit it and give it a descriptive label.
+`get_slide_id()` accepts the slide's 1-based position and returns its internal
+PowerPoint ID. The replacement functions use shape names.
 
-To demonstrate, I've create a minimal example PowerPoint file with an image and a few text boxes that you can download [here](https://genmills-my.sharepoint.com/:p:/p/justin_kracht/EQwjyvWy28hAppf_vjOb_aIBrSCa1lifajVTbCWitkEvsQ?e=EDhtpn). We can read in the example file using the `presentation()` function (you'll need to edit the path to match where you've save the PowerPoint file).
+## Update the overview slide
 
-```{r import-presentation}
-pres <- presentation(path = '../../misc/example.pptx')
-```
+```{r text-table}
+replace_text(pres, "overview-title", "July survey overview")
 
-To begin, let's replace the title and subtitle on the first slide.
-
-```{r replace-title}
-# Replace title on the first slide
-replace_text(
-  pres = pres,                             # Presentation object we loaded earlier
-  label = "title-01",                      # Label of the text box we want to edit
-  new_text = "Example Presentation Title"  # New text to insert into the text box
+summary <- data.frame(
+  Team = c("North", "South"),
+  Responses = c(41, 52)
 )
-
-# Replace subtitle on the first slide
-replace_text(
-  pres = pres,
-  slide_num = 1,
-  label = "subtitle-01",
-  new_text = "Hey, that worked!"
-)
+replace_table(pres, "summary-table", summary)
 ```
 
-Next, let's save the modified presentation so that we can check out our change.
+Text replacement uses the formatting of the first run of the first paragraph.
+A run is a span of text with a shared style. The same rule applies within each
+table cell. Use `"First line\nSecond line"` to insert a line break. For text with
+independently styled sections, prepare separate named boxes in the template.
 
-```{r}
-save_pres(pres, path = "../../misc/example_edit.pptx")
+The replacement table must have the same number of rows and columns as the
+PowerPoint table. By default, the data frame's column names fill the first row,
+so the two rows of `summary` fill a three-row table. Set `col_names = FALSE` to use
+the data rows alone. Missing values become blank cells. For merged cells, use
+the original grid dimensions and place the visible value in the top-left cell of
+each merge.
+
+## Replace the picture
+
+```{r picture}
+figure <- tempfile(fileext = ".png")
+grDevices::png(figure, width = 1000, height = 500)
+plot(1:4, c(41, 48, 45, 52), type = "b", pch = 19,
+     xlab = "Week", ylab = "Responses")
+grDevices::dev.off()
+
+replace_image(pres, "trend-image", figure, new_height = FALSE)
+unlink(figure)
 ```
 
-Make sure to close it when you're finished! Trying to read or write a file that's open will generate an error. Next, let's make an image to replace the image currently on the second slide. By default, `replace_image()` makes the replacement image exactly the same size as the image it's replacing. If the replacement image isn't actually that size, it'll be distorted. To avoid that, we'll make sure to specify that the plot we're going to make is exactly the same size as the image it's replacing (4.76in x 7.14in, in this case).
+The picture keeps its position and width. By default the height adjusts to the
+new file's aspect ratio. `new_height = FALSE` keeps both template dimensions,
+which can stretch the image if its aspect ratio differs. Picture replacement
+clears the previous crop and effects applied to the image source.
 
-```{r create-new-image, eval = TRUE, fig.width=7.14, fig.height=4.76}
-ggplot(iris, aes(x = Sepal.Width, y = Sepal.Length, color = Species)) +
-  geom_point(size = 3) +
-  theme_minimal() +
-  labs(x = "Sepal Width (cm)",
-       y = "Sepal Length (cm)",
-       color = "Species") +
-  theme(legend.position = "bottom")
+## Update the editable charts
+
+```{r charts}
+regions <- data.frame(
+  Region = c("North", "South"),
+  Responses = c(41, 52)
+)
+replace_category_plot(pres, "region-chart", regions)
+replace_donut_plot(pres, "response-mix", percent_favorable = 0.72)
 ```
 
-```{r save-new-image}
-ggsave(filename = "../../misc/new_image.png",
-       plot = last_plot(),
-       dpi = 300,
-       height = 4.76,
-       width = 7.14,
-       units = "in")
+For a category chart, the first column contains category labels and each
+remaining column supplies a numeric series. Its column name becomes the series
+name. Use `NA` for missing observations. Use a chart with a single plot, such as
+a column, line, or doughnut chart. For the doughnut helper, supply a proportion
+from zero to one. It updates the `Favorable` and `Unfavorable` slices.
+
+## Save a copy
+
+```{r save}
+output <- tempfile(fileext = ".pptx")
+save_pres(pres, output)
+output
 ```
 
-Now, we can make some edits on the second slide:
+Open the output in PowerPoint to inspect the result. A save error can mean the
+destination directory is missing, the path is unwritable, or the file is open
+in another application.
 
-```{r edit-second-slide}
-# Replace image with the new plot we generated
-replace_image(
-  pres = pres,
-  slide_num = 2,
-  label = "img-01",
-  new_image = "../../misc/new_image.png"
-)
+For a batch of reports, open a fresh template inside each iteration and write a
+distinct output file.
 
-# Replace title of the second slide
-replace_text(
-  pres = pres,
-  slide_num = 2,
-  label = "title-02",
-  new_text = "Look, the Formatting is the Same!"
-)
-
-# Replace text in the text boxes
-replace_text(
-  pres = pres,
-  slide_num = 2,
-  label = "txt-01",
-  new_text = "Nightfall,\nToo dark to read the page\nToo cold."
-)
-
-replace_text(
-  pres = pres,
-  slide_num = 2,
-  label = "txt-02",
-  new_text = "--Jack Kerouac"
-)
-```
-
-Let's save the presentation again and check out our work.
-
-```{r}
-# Save the presentation again
-save_pres(pres, path = "../../misc/example_edit.pptx")
+```{r batch}
+teams <- c("North", "South")
+output_dir <- tempdir()
+for (team in teams) {
+  pres <- presentation(template)
+  replace_text(pres, "overview-title", paste(team, "survey overview"))
+  save_pres(pres, file.path(output_dir, paste0("survey-", tolower(team), ".pptx")))
+}
 ```

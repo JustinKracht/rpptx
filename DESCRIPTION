@@ -20,6 +20,5 @@ Imports:
     reticulate (>= 1.41)
 Suggests:
     rmarkdown,
-    knitr,
-    ggplot2
+    knitr
 VignetteBuilder: knitr
