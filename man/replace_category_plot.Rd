@@ -2,17 +2,28 @@
 % Please edit documentation in R/replace_functions.R
 \name{replace_category_plot}
 \alias{replace_category_plot}
-\title{Replace category plot}
+\title{Replace data in a PowerPoint category chart}
 \usage{
 replace_category_plot(pres, label, data)
 }
 \arguments{
-\item{pres}{Python pptx Presentation object.}
+\item{pres}{Presentation object returned by \code{\link[=presentation]{presentation()}}.}
 
-\item{label}{(character) Label of the text box containing the text to replace.}
+\item{label}{The chart shape's unique name in PowerPoint's Selection Pane.}
 
-\item{data}{(data frame) Data frame used to replace the old table.}
+\item{data}{A data frame or matrix with at least one row and two columns.
+The first column contains category labels. Each remaining column is a
+numeric series whose column name becomes its legend label. Use \code{NA}
+for missing values.}
+}
+\value{
+Invisibly returns \code{NULL} after editing \code{pres} in place.
 }
 \description{
-Replace category plot
+Replace data in a PowerPoint category chart
+}
+\details{
+Use this function with a single-plot chart that uses category
+data, such as a column, bar, line, pie, or doughnut chart. The chart
+stays editable in PowerPoint.
 }

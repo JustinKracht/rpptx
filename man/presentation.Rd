@@ -2,16 +2,18 @@
 % Please edit documentation in R/pptx_functions.R
 \name{presentation}
 \alias{presentation}
-\title{Create Presentation object from a PowerPoint file.}
+\title{Open a PowerPoint presentation}
 \usage{
 presentation(path)
 }
 \arguments{
-\item{path}{(character) File path for a PowerPoint file.}
+\item{path}{Path to an existing \code{.pptx} file. Use \code{NULL} to create a new
+presentation from python-pptx's built-in template.}
 }
 \value{
-Python pptx Presentation object.
+A Python Presentation object. Replacement functions modify this
+object in memory. Use \code{\link[=save_pres]{save_pres()}} to write the changes to disk.
 }
 \description{
-Create Presentation object from a PowerPoint file.
+Open a PowerPoint presentation
 }

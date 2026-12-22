@@ -2,20 +2,29 @@
 % Please edit documentation in R/replace_functions.R
 \name{replace_image}
 \alias{replace_image}
-\title{Replace an image in a PowerPoint text box.}
+\title{Replace an embedded picture}
 \usage{
 replace_image(pres, label, new_image, new_height = TRUE)
 }
 \arguments{
-\item{pres}{Python pptx Presentation object.}
+\item{pres}{Presentation object returned by \code{\link[=presentation]{presentation()}}.}
 
-\item{label}{(character) Label of the image to replace.}
+\item{label}{The picture's unique name in PowerPoint's Selection Pane.}
 
-\item{new_image}{(character) New image to replace the old image.}
+\item{new_image}{Path to the replacement image.}
 
-\item{new_height}{(boolean) Should the aspect ratio of the new image be preserved (\code{TRUE}) or
-should the image height be set to match the height of the old image (\code{FALSE}).}
+\item{new_height}{If \code{TRUE} (the default), calculate the replacement height
+from its aspect ratio. If \code{FALSE}, retain the original height, which
+may stretch the new image.}
+}
+\value{
+Invisibly returns \code{NULL} after editing \code{pres} in place.
 }
 \description{
-Replace an image in a PowerPoint text box.
+Replace an embedded picture
+}
+\details{
+The picture keeps its name, width, position, rotation, and stacking
+order. Replacing the picture resets its crop, image-specific effects,
+and alternate image sources, such as an embedded SVG.
 }

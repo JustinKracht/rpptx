@@ -3,3 +3,5 @@
 ^LICENSE\.md$
 ^doc$
 ^Meta$
+(^|/)__pycache__(/|$)
+\.pyc$

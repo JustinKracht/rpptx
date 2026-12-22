@@ -2,20 +2,30 @@
 % Please edit documentation in R/replace_functions.R
 \name{replace_table}
 \alias{replace_table}
-\title{Replace text in a PowerPoint table while retaining formatting.}
+\title{Replace the contents of a PowerPoint table}
 \usage{
 replace_table(pres, label, new_table, col_names = TRUE)
 }
 \arguments{
-\item{pres}{Python pptx Presentation object.}
+\item{pres}{Presentation object returned by \code{\link[=presentation]{presentation()}}.}
 
-\item{label}{(character) Label of the text box containing the table to replace}
+\item{label}{The table shape's unique name in PowerPoint's Selection Pane.}
 
-\item{new_table}{(data frame) Data frame to replace elements in the old table}
+\item{new_table}{A data frame or matrix whose values can be converted to
+text. Missing cells become empty strings.}
 
-\item{col_names}{(boolean) Keep new_table column names as the first row of the
-new table?}
+\item{col_names}{If \code{TRUE} (the default), use the column names of
+\code{new_table} as the first row.}
+}
+\value{
+Invisibly returns \code{NULL} after editing \code{pres} in place.
 }
 \description{
-Replace text in a PowerPoint table while retaining formatting.
+Replace the contents of a PowerPoint table
+}
+\details{
+The resulting rows and columns, including any header row, must
+match the template table's dimensions. Each cell retains the formatting
+of its first paragraph and first text run when present. For merged cells,
+the value at the top left of the merged area is used.
 }
