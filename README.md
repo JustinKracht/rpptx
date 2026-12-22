@@ -2,7 +2,9 @@
 
 # rpptx
 
-**Update PowerPoint templates from R.** Use the same `.pptx` design to create recurring reports, personalized decks, or other presentations that share a layout. Give each target shape a name in PowerPoint, then use R to replace text, pictures, table cells, and editable chart data by name.
+**Create tailored PowerPoint decks from an existing design.** Start with a `.pptx` that has the layout you need. Name the shapes you want to update once in PowerPoint, then use R to fill them and save a separate deck for each team, audience, or reporting period.
+
+rpptx was built to produce customized engagement survey decks for more than 90 leaders from a template designed by another team. Each leader’s plots were generated in R and swapped into the template’s picture placeholders with `replace_image()`. The package can also update text, table cells, and the data behind editable PowerPoint charts.
 
 ## Installation
 
